@@ -19,6 +19,18 @@ Welcome to the official documentation hub for **WasmForge** — an independently
 
 ---
 
+---
+
+## Live Browser WebGPU Diagnostics / 真机 WebGPU 诊断页实拍
+
+<p align="center">
+  <img src="images/wasmforge-compat-report.png" alt="WasmForge Live Chromium WebGPU Diagnostic Report (?compat=1)" width="510" />
+  <br />
+  <sub>Real Chromium WebGPU <code>?compat=1</code> live probe &amp; diagnostic export (<code>gpu_bench</code>, shader compiler detection, and one-click JSON export).</sub>
+</p>
+
+---
+
 ## Community & Support / 社区交流
 
 - **QQ 交流群 / QQ Group**: **`597551670`**

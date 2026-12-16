@@ -43,3 +43,5 @@ Package both BC and ASTC via `-cookflavor=ASTC` + `-WasmAddTextureSet` so x86 do
 - Append **`?compat=1`** to your game URL and click **Download JSON** (`wasmforge-gpu-diagnostics.json`). It captures adapter name, vendor, domestic profile, shader compiler (`dxc` vs `fxc`), all WebGPU features & limits, `gpu_bench` + `ipc_ms`, and warnings — ideal for vendor driver ISV tickets.
 - Use **`?domestic=perf|safe|off`** and **`?zeroblack=1|0`** for instant browser-side A/B testing without repackaging.
 - For closed enterprise / Xinchuang clients where custom browser shells (CEF/Electron/Chromium) are allowed, driver-level bottlenecks that cannot be solved inside a browser sandbox can be addressed via custom **Chromium Dawn `Toggles.cpp`** workarounds or a **Vulkan Implicit Layer** (`VkPipelineCache` persistence & extension filtering) without needing signed kernel driver modifications.
+
+![WasmForge Live Chromium WebGPU Diagnostic Report](images/wasmforge-compat-report.png)
