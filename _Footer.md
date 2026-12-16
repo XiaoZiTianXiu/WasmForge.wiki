@@ -1,0 +1,1 @@
+WasmForge — Independently maintained modified fork of Unreal Engine 5.9 (UE EULA; `WasmNetGateway` under MIT OR Apache-2.0). QQ 交流群: **597551670** | [Discussions](https://github.com/XiaoZiTianXiu/WasmForge/discussions) | [Issues](https://github.com/XiaoZiTianXiu/WasmForge/issues)

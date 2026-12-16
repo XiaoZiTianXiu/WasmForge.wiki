@@ -1,0 +1,68 @@
+# Editor Packaging & Near-Lossless Lightweighting / 编辑器一键打包与轻量化
+
+## 1. One-Click Editor Packaging / 编辑器图形化一键打包
+
+WasmForge integrates directly into Unreal Editor's native **Platforms → Wasm → Package Project** workflow and **Project Settings → Platforms → Wasm → WasmForge**:
+
+| Setting in `Project Settings → Platforms → Wasm → WasmForge` | Default | Effect / 作用 |
+|---|---|---|
+| **Zero-Black-Frame Pipelines** (`bZeroBlackFrame`) | `True` | Emits `<meta name="ue-zero-black-frame" content="1">`; keeps loading-cover prewarm async while live draws NEVER skip for compiling PSOs (0 transient black blocks) |
+| **Domestic GPU Mode** (`DomesticGpuMode`) | `Auto` | `Auto` / `Performance` / `Conservative` / `Off` — writes `<meta name="ue-domestic-gpu">` (overridable via `?domestic=perf|safe|off`) |
+| **Optimize Wasm Binary For Size** (`bOptimizeWasmForSize`) | `False` | Passes `-WasmSizeOpt` to UBT (`-Oz`/`-Os` for size-flagged modules; recommended for `Shipping`) |
+| **Wasm Link-Time Optimization** (`WasmLtoMode`) | `None` | `None` / `Thin` / `Full` — passes `-WASMLTO=thin|full` to UBT (`Thin` recommended for `Shipping`) |
+| **Strip Debug Info At Link** (`bStripLinkDebugInfo`) | `False` | Strips DWARF in `wasm-ld` before Binaryen to drastically lower peak host RAM during linking |
+| **Native Wasm Exceptions** (`bUseWasmExceptions`) | `False` | Enables `-fwasm-exceptions -sSUPPORT_LONGJMP=wasm` (requires `FreeType2WasmEH` & `libPNGWasmEH`) |
+| **Log Stage Size & Lightweighting Report After Packaging** (`bRunStageSizeAnalyzer`) | `True` | Automatically runs `WasmStageAnalyzer.py` at the end of `Package()` and prints wire-size breakdown & load times right into the Editor Output Log |
+| **Include Domestic GPU Launchers In Archive** (`bIncludeDomesticGpuLaunchers`) | `True` | Generates `Play_<Game>_DomesticGPU.bat` (Windows Vulkan) and `play-<game>-uos-kylin.sh` (UOS/Kylin Linux) beside `Play_<Game>.bat` |
+
+After adjusting settings, simply click **Platforms → Wasm → Package Project** in the Unreal Editor toolbar.
+
+---
+
+## 2. Near-Lossless Web Lightweighting Toolkit / 无损与近无损瘦身工具链
+
+### Step A — Generate Project Config Presets (`WasmStageAnalyzer.py`)
+```bash
+# 100% bit-exact lossless savings (Shipping + ThinLTO + SizeOpt + Brotli-11 + Oodle Leviathan + RADA audio)
+python Engine/Platforms/Wasm/Build/Tools/WasmStageAnalyzer.py --emit-preset lossless --out-dir <YourProjectDir>
+
+# Near-lossless balanced (adds perceptual TextureLODGroup caps: 2048 Hero/UI/Sky, 1024 WorldNormal/Specular — 45-65% smaller containers)
+python Engine/Platforms/Wasm/Build/Tools/WasmStageAnalyzer.py --emit-preset balanced --out-dir <YourProjectDir>
+
+# Domestic high-VRAM discrete GPU performance unlock + Zero-Black-Frame
+python Engine/Platforms/Wasm/Build/Tools/WasmStageAnalyzer.py --emit-preset domestic-perf --out-dir <YourProjectDir>
+
+# Domestic Xinchuang conservative + Zero-Black-Frame
+python Engine/Platforms/Wasm/Build/Tools/WasmStageAnalyzer.py --emit-preset domestic-safe --out-dir <YourProjectDir>
+```
+
+### Step B — World Partition Spatial Chunking (`WasmSpatialChunks.py`)
+Split large World Partition maps into deterministic 2D Morton Z-order pak chunks (`pakchunk1+`) so browsers download only the spawn neighborhood before first frame:
+```bash
+python Engine/Platforms/Wasm/Build/Tools/WasmSpatialChunks.py --help
+```
+
+### Step C — Pipeline Prewarm Packs (Zero Hitch + Zero Black Blocks)
+1. Open the packaged page once with `?prewarm=capture` and orbit your scene.
+2. Build `WebGPUPrewarm-<ShaderFormat>.json` with `Engine/Platforms/Wasm/Build/Tools/web/prewarm_pack.py`.
+3. Place the generated JSON in `<Project>/Build/Wasm/PipelinePrewarm/` and re-package — UAT automatically stages it so browsers warm their persistent shader cache behind the loading cover.
+
+### Step D — Analyze Any Staged Folder
+```bash
+python Engine/Platforms/Wasm/Build/Tools/WasmStageAnalyzer.py <Project>/Saved/StagedBuilds/Wasm
+```
+
+---
+
+## 3. Production Static CDN / Server Headers (COOP / COEP / Brotli)
+
+Wasm pthreads require Cross-Origin Isolation. Ready-to-use templates live in `Engine/Platforms/Wasm/Build/Tools/deploy/templates/` (`nginx.conf`, `_headers`, `netlify.toml`, `.htaccess`, `web.config`):
+
+```nginx
+add_header Cross-Origin-Opener-Policy "same-origin" always;
+add_header Cross-Origin-Embedder-Policy "require-corp" always;
+```
+
+- Serve pre-compressed `.br` siblings (`Content-Encoding: br`) for `.wasm`, `.js`, `.json`, `.data`, `.ucas`, `.utoc`.
+- Never double-compress already Oodle-compressed `.ucas` files on the fly without pre-generated `.br`.
+- For local preview, double-click the archived `Play_<Game>.bat`, `Play_<Game>_DomesticGPU.bat`, or run `sh play-<game>-uos-kylin.sh`.
