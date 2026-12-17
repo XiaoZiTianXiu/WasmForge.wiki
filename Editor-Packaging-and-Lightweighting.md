@@ -15,7 +15,28 @@ WasmForge integrates directly into Unreal Editor's native **Platforms → Wasm �
 | **Log Stage Size & Lightweighting Report After Packaging** (`bRunStageSizeAnalyzer`) | `True` | Automatically runs `WasmStageAnalyzer.py` at the end of `Package()` and prints wire-size breakdown & load times right into the Editor Output Log |
 | **Include Domestic GPU Launchers In Archive** (`bIncludeDomesticGpuLaunchers`) | `True` | Generates `Play_<Game>_DomesticGPU.bat` (Windows Vulkan) and `play-<game>-uos-kylin.sh` (UOS/Kylin Linux) beside `Play_<Game>.bat` |
 
-After adjusting settings, simply click **Platforms → Wasm → Package Project** in the Unreal Editor toolbar.
+After adjusting settings, simply click **Platforms → Package Project → Wasm** in the Unreal Editor toolbar.
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="images/wasmforge-editor-package.png" alt="Unreal Editor Platforms -> Package Project -> Wasm" />
+      <br />
+      <sub><b>Platforms → Package Project → Wasm</b> directly beside <code>Windows</code>.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="images/wasmforge-editor-settings.png" alt="Project Settings -> Platforms -> Wasm (Web) -> WasmForge" />
+      <br />
+      <sub><b>Project Settings → Platforms → Wasm (Web) → WasmForge</b> one-click configuration panel.</sub>
+    </td>
+  </tr>
+</table>
+
+### Real Measured Stage Report (Epic Lyra Starter Game, Development)
+
+- **`LyraGame.wasm`**: `214.78 MiB` raw → **`43.13 MiB` Brotli (`.br`)** (`-79.9%` wire)
+- **Full 3-tier build (`L_LyraFrontEnd` + `L_Expanse`, `4,044` cooked packages)**: `550.68 MiB` raw → **`370.45 MiB` total wire**, **`239.28 MiB` first-paint wire**
+- Switching to `Shipping` + `Optimize Wasm Binary For Size` + `Wasm LTO = Thin` + `BrotliQualityRelease = 11` + `balanced` TextureLODGroup caps cuts wire size substantially further.
 
 ---
 

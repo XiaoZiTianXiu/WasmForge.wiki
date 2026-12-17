@@ -22,6 +22,25 @@
    - Performs manual 2×2 `GatherRed` bilinear interpolation in `LumenSoftwareRayTracing.ush`, removing stepped terrain artifacts when `r16unorm` lacks linear filtering.
 5. **Zero-Copy 16-Storage-Buffer Offscreen Shadows**:
    - Keeps directional offscreen shadow shaders inside WebGPU's 16-storage-buffer-per-stage ceiling (`LumenSceneDirectLightingSoftwareRayTracing.usf`).
+6. **SM5 `SRT.UniformBlockMap` & Type-Safe `StageResource` Binding Parity**:
+   - Passes `PLATFORM_SUPPORTS_UNIFORM_BUFFER_OBJECTS` (`bSupportsUniformBufferObjects=true` on `SF_WEBGPU_SM5`) into `BuildResourceTableMapping` in `ShaderFormatWGSL.cpp` and adds `SRT.UniformBlockMap` + reverse/type-filtered `StageResource` lookup in `WebGPUBindGroups.cpp`, eliminating buffer-SRV vs `SceneDepthTexture` slot-0 collisions (such as `UBO_View_DistantSkyLightLutBufferSRV` shadowing `SceneTexturesStruct_SceneDepthTexture` in `ExponentialPixelMain` and blacking out geometry below the 3D horizon).
+7. **Background-Tab / Freeze / Occlusion Render-Fence Protection**:
+   - Tracks browser `visibilitychange`, `freeze`/`resume`, and `pagehide`/`pageshow` events (`WasmIoWorker.cpp`, `WebGPUDevice.cpp`, `WebGPUViewport.cpp`, `RenderCommandFence.cpp`) so backgrounded tabs pause the 120s render-thread timeout instead of aborting.
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="images/wasmforge-lyra-webgpu-expanse.png" alt="Lyra L_Expanse running live in Chrome WebGPU Desktop SM5" />
+      <br />
+      <sub><b>Verified Desktop SM5 (`SP_WEBGPU_SM5`)</b> — Lyra <code>L_Expanse</code> with Lumen GI, floor specular reflections, shadows &amp; height fog.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="images/wasmforge-lyra-webgpu-lobby.png" alt="Lyra FrontEnd Lobby running live in Chrome WebGPU Desktop SM5" />
+      <br />
+      <sub><b>Verified Desktop SM5 (`SP_WEBGPU_SM5`)</b> — Lyra FrontEnd Lobby with full depth-aware height fog and Lumen GI.</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
