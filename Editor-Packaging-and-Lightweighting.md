@@ -6,6 +6,9 @@ WasmForge integrates directly into Unreal Editor's native **Platforms → Wasm �
 
 | Setting in `Project Settings → Platforms → Wasm → WasmForge` | Default | Effect / 作用 |
 |---|---|---|
+| **Instant-Play Packaging Preset** (`InstantPlayPreset`) | `Custom` | `Custom` / `InstantPlayBalanced` / `InstantPlayLossless` — one-click activation of `-WasmSizeOpt`, ThinLTO (Test/Shipping), Brotli q11, Oodle containers, native-only culture without ICU, OPFS differential cache, and Stage Size Analyzer |
+| **Enable OPFS Differential Cache** (`bEnableOpfsCache`) | `True` | Emits `<meta name="ue-opfs-cache" content="1">`; keeps unchanged `sha1` blobs in OPFS across updates and prunes only obsolete hashes (`?opfs=0` bypasses; inspect `window.ueOpfsStats`) |
+| **Enable WebGPU VRAM & Heap Watermark Guard** (`bEnableMemoryGuard`) | `True` | Emits `<meta name="ue-memory-guard" content="1">`; enables 3-tier hysteresis VRAM/heap protection (`r.WebGPU.MemoryGuard=1`, live telemetry in `window.ueMemoryGuard`) |
 | **Zero-Black-Frame Pipelines** (`bZeroBlackFrame`) | `True` | Emits `<meta name="ue-zero-black-frame" content="1">`; keeps loading-cover prewarm async while live draws NEVER skip for compiling PSOs (0 transient black blocks) |
 | **Domestic GPU Mode** (`DomesticGpuMode`) | `Auto` | `Auto` / `Performance` / `Conservative` / `Off` — writes `<meta name="ue-domestic-gpu">` (overridable via `?domestic=perf|safe|off`) |
 | **Optimize Wasm Binary For Size** (`bOptimizeWasmForSize`) | `False` | Passes `-WasmSizeOpt` to UBT (`-Oz`/`-Os` for size-flagged modules; recommended for `Shipping`) |
@@ -14,6 +17,7 @@ WasmForge integrates directly into Unreal Editor's native **Platforms → Wasm �
 | **Native Wasm Exceptions** (`bUseWasmExceptions`) | `False` | Enables `-fwasm-exceptions -sSUPPORT_LONGJMP=wasm` (requires `FreeType2WasmEH` & `libPNGWasmEH`) |
 | **Log Stage Size & Lightweighting Report After Packaging** (`bRunStageSizeAnalyzer`) | `True` | Automatically runs `WasmStageAnalyzer.py` at the end of `Package()` and prints wire-size breakdown & load times right into the Editor Output Log |
 | **Include Domestic GPU Launchers In Archive** (`bIncludeDomesticGpuLaunchers`) | `True` | Generates `Play_<Game>_DomesticGPU.bat` (Windows Vulkan) and `play-<game>-uos-kylin.sh` (UOS/Kylin Linux) beside `Play_<Game>.bat` |
+| **Include One-Click Prewarm Capture Launcher In Archive** (`bIncludePrewarmCaptureLauncher`) | `True` | Generates `Capture_Prewarm_<Game>.bat` / `capture-prewarm-<game>.sh` + `WasmPrewarmCapture.py` to capture PSOs in browser and auto-pack `WebGPUPrewarm-<ShaderFormat>.json` |
 
 After adjusting settings, simply click **Platforms → Package Project → Wasm** in the Unreal Editor toolbar.
 
@@ -63,10 +67,10 @@ Split large World Partition maps into deterministic 2D Morton Z-order pak chunks
 python Engine/Platforms/Wasm/Build/Tools/WasmSpatialChunks.py --help
 ```
 
-### Step C — Pipeline Prewarm Packs (Zero Hitch + Zero Black Blocks)
-1. Open the packaged page once with `?prewarm=capture` and orbit your scene.
-2. Build `WebGPUPrewarm-<ShaderFormat>.json` with `Engine/Platforms/Wasm/Build/Tools/web/prewarm_pack.py`.
-3. Place the generated JSON in `<Project>/Build/Wasm/PipelinePrewarm/` and re-package — UAT automatically stages it so browsers warm their persistent shader cache behind the loading cover.
+### Step C — One-Click Pipeline Prewarm Capture & Auto-Writeback (Zero Hitch + Zero Black Blocks)
+1. Double-click the archived `Capture_Prewarm_<Game>.bat` (or run `python Engine/Platforms/Wasm/Build/Tools/web/WasmPrewarmCapture.py --stage <StagedWasmDir> --project-dir <ProjectDir>`).
+2. Orbit and explore your scene in the browser, then wait for auto-upload or click the floating **Save & Pack Prewarm** button.
+3. `WasmPrewarmCapture.py` automatically runs `prewarm_pack.py`, installs `WebGPUPrewarm-<ShaderFormat>.json` into the stage (updating `wasm-manifest.json`, `wasm-cache.json`, and `.br`), and writes a copy directly to `<Project>/Build/Wasm/PipelinePrewarm/` for all future packages.
 
 ### Step D — Analyze Any Staged Folder
 ```bash

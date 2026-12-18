@@ -59,5 +59,10 @@
 
 ---
 
+### Q9. UAT packaging fails to connect to local ZenServer (`[::1]:8558`) when a Windows HTTP proxy (Clash / v2ray) is enabled
+- **Fixed natively in WasmForge**: Windows WinINET proxy bypass lists typically include `localhost;127.*` but omit IPv6 `[::1]`. WasmForge patches `ZenUtils.cs` (`IsLoopbackHost`) and `WasmPlatform.Automation.cs` so all loopback HTTP requests (`localhost`, `127.*`, `[::1]`, `::1`) automatically set `SocketsHttpHandler { UseProxy = false }`, allowing packaging to succeed with local proxies running.
+
+---
+
 ### Need Help? / 社区求助
 Join **QQ Group `597551670`** or open a thread in [GitHub Discussions](https://github.com/XiaoZiTianXiu/WasmForge/discussions) — attach the JSON downloaded from `?compat=1` (**Download JSON**) for fastest diagnosis!
