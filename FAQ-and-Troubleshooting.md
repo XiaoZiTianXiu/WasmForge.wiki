@@ -64,5 +64,10 @@
 
 ---
 
+### Q10. Cannot type Chinese/Japanese/Korean (IME) or open the mobile soft keyboard inside UMG `EditableTextBox` / Slate inputs
+- **Supported natively in WasmForge**: `FWasmTextInputMethodSystem` (`ApplicationCore`) + `wasm-ime.js` automatically focus a hidden caret-anchored `<input>` whenever an editable Slate/UMG text widget activates, rendering live IME composition text and committing UTF-8 strings cleanly while suppressing `keyCode == 229` duplicate key events. Make sure `wasm-ime.js` is present alongside `index.html` (staged automatically by WasmForge).
+
+---
+
 ### Need Help? / 社区求助
 Join **QQ Group `597551670`** or open a thread in [GitHub Discussions](https://github.com/XiaoZiTianXiu/WasmForge/discussions) — attach the JSON downloaded from `?compat=1` (**Download JSON**) for fastest diagnosis!

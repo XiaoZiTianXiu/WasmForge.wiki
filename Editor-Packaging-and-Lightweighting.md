@@ -97,8 +97,18 @@ add_header Cross-Origin-Embedder-Policy "require-corp" always;
 ## 4. Zero-Python Single-Binary Rust Toolchain (`wasmforge-cli`, MIT / Apache-2.0)
 
 Build once locally (`cd Engine/Platforms/Wasm/Programs/wasmforge-cli && cargo build --release`, ~4.2 MiB static binary):
+- **Direct UAT `Package()` Parallel Brotli**: `WasmPlatform.Automation.cs` (`WriteBrotliSiblings`) automatically detects `wasmforge-cli` and runs `compress --skip-containers` across all CPU cores (with automatic C# fallback if absent). On the 550.76 MiB Lyra stage, Brotli finishes in **`3.91 s`** (`5.64 s` total `Package()` time).
 - **Auto-bundled into archives**: When built, UAT automatically copies `wasmforge-cli(.exe)` beside `serve.py` so `Play_<Game>.bat`, `Play_<Game>_DomesticGPU.bat`, `play-<game>-uos-kylin.sh`, and `Capture_Prewarm_<Game>.bat` run with **zero Python required** on end-user PCs (gracefully falling back to Python scripts if absent).
-- **Measured real-world performance (550.7 MiB Epic Lyra stage)**:
+- **WGSL Prewarm Minifier + Auto `wgsl-lint`**: `wasmforge-cli prewarm` strips comments & compacts whitespace in every WGSL module and verifies each shader with `naga` (opt out via `--no-minify-wgsl`); UAT also runs `wasmforge-cli wgsl-lint` automatically after packaging whenever prewarm packs are present.
+- **OPFS Binary Delta Hot Updates (`WFDP` v1)**: `wasmforge-cli diff --old Stage_v1 --new Stage_v2` generates rolling-hash `patches/*.wfdelta` (+ `.br`) and `wasm-delta.json`. Returning browsers patch warm OPFS blobs in place via `wasm-opfs-cache.js` (SHA-1 verified via WebCrypto) before pruning old hashes — turning a 40+ MiB `.wasm` re-download into a tiny delta patch! (Standalone `wasm32` crate: `Engine/Platforms/Wasm/Programs/wasmforge-delta-wasm/`.)
+- **Automated UE 5.9 IoStore Boot Hot-Zone Relayout**:
+  ```bash
+  # 1. Capture live boot byte-range trace
+  wasmforge-cli serve --root Saved/StagedBuilds/Wasm --log-json boot-trace.ndjson
+  # 2. Reorder hot compressed blocks to offset 0 (preserves exact .ucas byte length for -WasmRelayoutDir=)
+  wasmforge-cli relayout --stage Saved/StagedBuilds/Wasm --trace boot-trace.ndjson --out Saved/RelayoutWasm
+  ```
+- **Measured real-world performance (550.76 MiB Epic Lyra stage)**:
   - `wasmforge-cli check <stage>` — full 22-check parallel SHA-1 / size / `.br` integrity audit in **`0.21 s`** (~140× faster than Python `check_stage.py`).
-  - `wasmforge-cli compress --stage <stage> --quality 5` — multi-core Rayon Brotli across 59 files (`550.7 MiB → 359.6 MiB`) in **`4.15 s`** (`--quality 11` for Release/Shipping).
-  - `wasmforge-cli wgsl-lint <path-or-prewarm-json>` — static WebGPU WGSL validation & conservative/mobile GPU portability linting powered by **`naga`**.
+  - `wasmforge-cli compress --skip-containers` (inside UAT `Package()`) — **`3.91 s`** (`301.82 MiB → 121.70 MiB`, `-59.7%`).
+  - `wasmforge-cli relayout` — reordered all **7/7** real Lyra `.utoc`/`.ucas` containers with exact byte-length parity (`pakchunk0-Wasm.ucas`: `148,650,176 == 148,650,176`, `1,023 / 13,801` hot blocks moved to offset `0`).

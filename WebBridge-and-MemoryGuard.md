@@ -47,7 +47,33 @@ bridge.whenReady().then((meta) => console.log('Ready:', meta));
 
 ---
 
-## 2. `WebGPUMemoryGuard` — 3-Tier VRAM & Wasm Heap Watermark Protection
+## 2. `<wasmforge-viewport>` Web Component, React 18 & Vue 3 SDK (`@wasmforge/sdk`)
+
+Mounting Unreal Engine inside an isolated same-origin `<iframe>` lets React/Vue/Next.js SPAs reclaim **100% of Wasm linear memory, pthread Web Workers, and WebGPU GPU resources** when unmounting a route.
+
+Package location: `Engine/Platforms/Wasm/Plugins/Runtime/WasmWebBridge/WebSDK/`:
+- **`<wasmforge-viewport>` (`wasmforge-viewport.js`)**: Zero-dependency Custom Element with customizable `<slot name="loading">` shell, automatic `postMessage` JSON/binary relay (`wasmforge-bridge.js`), 1 Hz `memoryGuard` & `opfs` telemetry events, and `unmount()` safe cleanup.
+- **React 18+ (`@wasmforge/sdk/react`)**: `<WasmForgeViewport />` + `useWasmForge()` hook.
+- **Vue 3 (`@wasmforge/sdk/vue`)**: `useWasmForge()` reactive composable with automatic `onUnmounted` cleanup.
+
+```html
+<script type="module" src="./WebSDK/wasmforge-viewport.js"></script>
+<wasmforge-viewport id="vp" src="/ue-build/index.html" compat="auto" transparent>
+  <div slot="loading">Loading 3D Scene...</div>
+</wasmforge-viewport>
+```
+
+---
+
+## 3. Native CJK IME & Mobile Virtual Keyboard (`FWasmTextInputMethodSystem` + `wasm-ime.js`)
+
+WasmForge implements Unreal Engine's `ITextInputMethodSystem` natively for WebAssembly (`WasmTextInputMethodSystem.h/.cpp` in `ApplicationCore`) paired with `wasm-ime.js`:
+- Automatically activates a hidden caret-anchored `<input>` when Slate `SEditableText` / UMG `EditableTextBox` focuses, placing the OS Chinese/Japanese/Korean IME candidate popup directly next to the in-engine text box.
+- Bridges `compositionstart`, `compositionupdate` (live pre-edit underline), `compositionend`, and mobile soft-keyboard input via lock-free MPSC queue to the GameThread, while suppressing browser `keyCode == 229` (`"Process"`) duplicate keydowns.
+
+---
+
+## 4. `WebGPUMemoryGuard` — 3-Tier VRAM & Wasm Heap Watermark Protection
 
 Long-session WebGPU apps (large worlds, digital twins) can exceed browser memory limits if texture pools stay static. `WebGPUMemoryGuard` monitors live `FWebGPUTexture` + `FWebGPUBuffer` GPU bytes and Wasm linear heap (`emscripten_get_heap_size()`) at 1 Hz:
 
