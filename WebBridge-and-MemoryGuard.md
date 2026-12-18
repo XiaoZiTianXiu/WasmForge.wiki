@@ -63,6 +63,10 @@ Package location: `Engine/Platforms/Wasm/Plugins/Runtime/WasmWebBridge/WebSDK/`:
 </wasmforge-viewport>
 ```
 
+### Editor Companion Preview Live Camera Sync (`?wf-sync=1`)
+- Built directly into `WasmPlatformEditor`, `wasmforge-cli serve` / `serve.py`, `wasmforge-bridge.js`, and `UWasmWebBridgeSubsystem`.
+- Launch from **Tools → WasmForge → WasmForge WebGPU Preview** or `Wasm.Preview`: moves a transient `ACameraActor` view target in the packaged browser build in lockstep (20 Hz) with the active Unreal Editor viewport camera (`bAutoApplyEditorCameraSync=true`; call `ReleaseEditorCameraSync()` or `Wasm.CameraSync 0` to restore the player pawn camera).
+
 ---
 
 ## 3. Native CJK IME & Mobile Virtual Keyboard (`FWasmTextInputMethodSystem` + `wasm-ime.js`)

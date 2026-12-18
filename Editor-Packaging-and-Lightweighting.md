@@ -21,6 +21,16 @@ WasmForge integrates directly into Unreal Editor's native **Platforms → Wasm �
 
 After adjusting settings, simply click **Platforms → Package Project → Wasm** in the Unreal Editor toolbar.
 
+### Editor Preview Modes / 编辑器内实时预览与伴随真机预览
+
+1. **In-Viewport Preview (No Packaging Required)**: open **Settings → Preview Platform → Wasm** and select:
+   - **`WebGPU Desktop SM5`** (`SP_WEBGPU_SM5` + `Wasm_Desktop` DeviceProfile — appears when `bTargetDesktopTier=True`)
+   - **`WebGPU Deferred`** (`SP_WEBGPU_ES3_1_DEFERRED` + `Wasm_Mobile`)
+   - **`WebGPU Forward`** (`SP_WEBGPU_ES3_1` + `Wasm_Mobile`)
+2. **Side-by-Side True WebGPU Companion Preview + 20 Hz Camera Sync**:
+   - Open **Tools → WasmForge → WasmForge WebGPU Preview** (or run console command `Wasm.Preview [desktop|deferred|forward|compat]`).
+   - Serves `Saved/StagedBuilds/Wasm` via `wasmforge-cli serve` (or `serve.py`), opens a borderless Chrome/Edge `--app` window, and streams your active Editor viewport camera (location, rotation, FOV) at 20 Hz directly into the live WebGPU build via `WasmWebBridge` (`Wasm.CameraSync 0` / `Wasm.PreviewStop` to release or stop).
+
 <table>
   <tr>
     <td width="50%" align="center">
