@@ -74,5 +74,5 @@ Welcome to the official documentation hub for **WasmForge** — an independently
 ## License Boundaries / 协议边界
 
 - **Unreal Engine & Engine Modifications**: Governed by the **Unreal Engine End User License Agreement** (`LICENSE.md`, https://www.unrealengine.com/eula).
-- **`WasmNetGateway`** (`Engine/Platforms/Wasm/Programs/WasmNetGateway/`): Independently dual-licensed under **MIT OR Apache-2.0**.
+- **`WasmNetGateway`** & **`wasmforge-cli`** (`Engine/Platforms/Wasm/Programs/`): Independently dual-licensed under **MIT OR Apache-2.0**.
 - WasmForge is maintained independently by **XiaoZiTianXiu** and contributors and is not affiliated with or endorsed by Epic Games, Inc.
