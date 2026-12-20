@@ -21,27 +21,47 @@ WasmForge classifies Chinese domestic GPUs by PCI Vendor ID and adapter strings 
 
 ---
 
-## 3. OS Launch Helpers & Dual Texture Sets
+## 3. WebGPU Compatibility Mode, Chromium 124–132 & Domestic CPU/Memory Adaptation
 
-### Windows (Prevent Integrated GPU Hijacking & FXC 6× Slowdown)
-1. On dual-GPU machines, Chrome ignores WebGPU `powerPreference`. Add `chrome.exe` / `msedge.exe` in **Windows Settings → System → Display → Graphics → High performance**.
-2. Use the packaged **`Play_<Game>_DomesticGPU.bat`** or `Engine/Platforms/Wasm/Build/Tools/DomesticGPU/launch_chromium_windows_domestic.bat <URL> --vulkan` if your D3D12 driver falls back to FXC.
-
-### Linux — 统信 UOS / 银河麒麟 Kylin OS (`x86_64`, `ARM64`, `LoongArch64`)
-Use the packaged **`play-<game>-uos-kylin.sh`** or:
-```bash
-bash Engine/Platforms/Wasm/Build/Tools/DomesticGPU/launch_chromium_uos_kylin.sh http://127.0.0.1:8080/ --prime --ignore-blocklist
-```
-
-### Dual Texture Sets (x86 BC + ARM/Huawei ASTC)
-Package both BC and ASTC via `-cookflavor=ASTC` + `-WasmAddTextureSet` so x86 domestic GPUs download BC while Huawei Maleoon / ARM64 GPUs automatically download ASTC.
+- **Compatibility Mode Fallback (`featureLevel: 'compatibility'`)**: Automatic Core → Compatibility retry (or `?compat-mode=1` / `-WebGPUCompatibilityMode`), chaining `WGPUCompatibilityModeLimits`, relaxing `maxStorageBuffersPerShaderStage` (`9 → 4`) on forward fallback, and pinning `SP_WEBGPU_ES3_1`.
+- **Chromium 124–132 & HarmonyOS ArkWeb M132 Unlock**: Domestic browsers (`ArkWeb`, `360Browser`, `QAXBrowser`, `UOSBrowser`, `LoongBrowser`, `KylinBrowser`, `HuaweiBrowser`, `RedLotus`) and Xinchuang OS distros (`UOS`, `Kylin`, `openKylin`, `Deepin`, `openEuler`, `HarmonyOS`, `NFS`) automatically lower the engine floor to `124` and fall back `VET_Color` from `unorm8x4-bgra` to `unorm8x4` (`-WebGPUNoBgraVertexFormat`).
+- **ETC2 & TBDR ASTC Texture Support**: Innosilicon Fenghua and Huawei Maleoon TBDR GPUs request and prefer ASTC; GPUs lacking BC and ASTC fall back automatically to ETC2 (`-WebGPUETC2`).
+- **Domestic CPU & Memory Ladder**: `loongarch64`/`riscv64`/`arm64`/`>=24`-core detection caps worker threads (`2` on LoongArch64/RISC-V/`<=4` cores, `6` on many-core servers), enables the `3072 → 2048 → 1536 → 1024 → 768 MB` memory ladder, and auto-routes LoongArch64 Chromium `<134` dual-arch builds to `wasm32`.
+- **Anti-TDR Prewarm & Per-Vendor CVars**: `r.WebGPU.DomesticPrewarmBatchLimit` (auto `8` in domestic mode) throttles prewarm bursts per tick; TBDR applies `r.Mobile.MSAA=1`, Jingjia caps CSM/bloom, and Glenfly/Zhaoxin/Loongson/Phytium disable volumetric fog & motion blur.
 
 ---
 
-## 4. One-Click Driver Diagnostics (`?compat=1`) & Enterprise Workarounds
+## 4. OS Launch Helpers, Kiosk Packager, Presets & Audit
 
-- Append **`?compat=1`** to your game URL and click **Download JSON** (`wasmforge-gpu-diagnostics.json`). It captures adapter name, vendor, domestic profile, shader compiler (`dxc` vs `fxc`), all WebGPU features & limits, `gpu_bench` + `ipc_ms`, and warnings — ideal for vendor driver ISV tickets.
-- Use **`?domestic=perf|safe|off`** and **`?zeroblack=1|0`** for instant browser-side A/B testing without repackaging.
+### Windows (Prevent Integrated GPU Hijacking & FXC 6× Slowdown)
+1. On dual-GPU machines, Chrome ignores WebGPU `powerPreference`. Add `chrome.exe` / `msedge.exe` in **Windows Settings → System → Display → Graphics → High performance**.
+2. `launch_chromium_windows_domestic.bat` scans PCI Vendor IDs via PowerShell CIM, detects `360chrome.exe`/`qaxbrowser.exe`, and supports `--vulkan`, `--gl`, and `--compat-mode`:
+   ```bat
+   Engine\Platforms\Wasm\Build\Tools\DomesticGPU\launch_chromium_windows_domestic.bat http://127.0.0.1:8080/ --compat-mode
+   ```
+
+### Linux — 统信 UOS / 银河麒麟 Kylin OS / openKylin / Deepin / openEuler (`x86_64`, `ARM64`, `LoongArch64`)
+Use `--auto-icd` hardware Vulkan ICD discovery, `ldd` health checks, Wayland Ozone, `--kiosk`, `--compat-mode`, and offline kiosk bundling:
+```bash
+bash Engine/Platforms/Wasm/Build/Tools/DomesticGPU/launch_chromium_uos_kylin.sh http://127.0.0.1:8080/ --auto-icd --prime --ignore-blocklist
+bash Engine/Platforms/Wasm/Build/Tools/DomesticGPU/package_xinchuang_kiosk.sh --stage <StageDir> --out <KioskOutDir> --name MyApp
+```
+
+### Presets, Xinchuang Audit & Linux Cross-Build
+```bash
+python Engine/Platforms/Wasm/Build/Tools/WasmStageAnalyzer.py --emit-preset xinchuang-loongson --out-dir <YourProjectDir>
+python Engine/Platforms/Wasm/Build/Tools/WasmStageAnalyzer.py --emit-preset xinchuang-arm64 --out-dir <YourProjectDir>
+python Engine/Platforms/Wasm/Build/Tools/WasmStageAnalyzer.py --emit-preset xinchuang-harmony --out-dir <YourProjectDir>
+wasmforge-cli xinchuang-audit <StageDir>
+bash Engine/Platforms/Wasm/Programs/build_xinchuang_linux.sh --check-env
+```
+
+---
+
+## 5. One-Click Driver Diagnostics (`?compat=1`, report v2) & Enterprise Workarounds
+
+- Append **`?compat=1`** to your game URL and click **Download JSON** (`wasmforge-gpu-diagnostics.json`). Report v2 adds `cpu_arch`, `relaxed_simd`, `hardware_concurrency`, `wgsl_compile_ms`, and a copyable `recommended_launch` command alongside adapter info, shader compiler (`dxc` vs `fxc`), limits, `gpu_bench` + `ipc_ms`, and warnings.
+- Use **`?domestic=perf|safe|off`**, **`?compat-mode=1`**, **`?legacy-chromium=1`**, and **`?zeroblack=1|0`** for instant browser-side A/B testing without repackaging.
 - For closed enterprise / Xinchuang clients where custom browser shells (CEF/Electron/Chromium) are allowed, driver-level bottlenecks that cannot be solved inside a browser sandbox can be addressed via custom **Chromium Dawn `Toggles.cpp`** workarounds or a **Vulkan Implicit Layer** (`VkPipelineCache` persistence & extension filtering) without needing signed kernel driver modifications.
 
 ![WasmForge Live Chromium WebGPU Diagnostic Report](images/wasmforge-compat-report.png)
