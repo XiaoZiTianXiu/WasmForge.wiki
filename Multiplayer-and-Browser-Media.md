@@ -33,3 +33,21 @@ See `Engine/Platforms/Wasm/Docs/MultiplayerGateway.md` for deployment examples a
   - **CORS & COOP/COEP**: Remote media hosts must return `Access-Control-Allow-Origin` and `Cross-Origin-Resource-Policy: cross-origin` (and `Accept-Ranges: bytes` for seeking).
 
 See `Engine/Platforms/Wasm/Docs/BrowserMedia.md` for full usage details.
+
+---
+
+## 3. Clean-Room Browser Ecosystem Plugins & Platform Features / 浏览器全生态插件与平台特性
+
+All plugins below live under `Engine/Platforms/Wasm/Plugins/` (or `Source/Runtime/`) and are **opt-in (`EnabledByDefault: false`)** so standard projects pay zero binary overhead unless enabled:
+
+| Plugin / Feature | Path | Highlights |
+|---|---|---|
+| **`WebXR` + `OpenXR_Wasm`** | `Plugins/Runtime/{WebXR,OpenXR}` | Dual-view split-viewport stereo HMD (`FWebXRHMD` + `WebGPUViewport::CustomPresent`), `XRWebGLLayer` + `XRGPUBinding` submission, motion controllers & hand tracking; `OpenXR_Wasm` cleanly denies native OpenXR on Wasm builds |
+| **`NNERuntimeWasm`** | `Plugins/NNE/NNERuntimeWasm` | Host Win64/Mac/Linux Cooker support (`RuntimeAndProgram`) + browser ORT-Web WASM/WebGPU execution sharing `UE::WebGPU::GetNativeDeviceHandle()` for zero-copy `IModelInstanceRDG` |
+| **`AudioCaptureWasm`** | `Source/Runtime/AudioCaptureWasm` | `getUserMedia` + Blob-URL `AudioWorkletProcessor` SPSC lock-free ring sharing `Module["ueAudioContext"]` (zero `-sAUDIO_WORKLET=1` requirement) |
+| **`VoiceChatWasm`** | `Plugins/Online/VoiceChatWasm` | Full UE 5.9 `IVoiceChat` / `IVoiceChatUser` WebRTC mesh/SFU + HRTF 3D spatialization |
+| **`WasmWebRTCNet`** | `Plugins/Online/WasmWebRTCNet` | Unreliable unordered `RTCDataChannel` (`{ ordered: false, maxRetransmits: 0 }`) + Browser P2P Listen Server (`UWasmWebRTCNetDriver` / `UWasmWebRTCNetConnection`) |
+| **`OnlineSubsystemWasm`** | `Plugins/Online/OnlineSubsystemWasm` | OAuth2 PKCE (`FOnlineIdentityWasm`), REST + WebSocket signaling lobbies (`FOnlineSessionWasm`), OPFS write-through cloud saves (`FOnlineUserCloudWasm`), `TitleFile` & `ExternalUI` |
+| **`WasmMovieCapture`** | `Plugins/MovieScene/WasmMovieCapture` | Offline fixed-timestep WebCodecs `VideoEncoder` + zero-readback WebGPU `SetPostPresentCallback` capture to streaming fMP4 / WebM (`showSaveFilePicker` or Blob download) |
+| **3D/2D `WebBrowserWidget_Wasm`** | `Source/Runtime/WebBrowser` & `Plugins/Runtime/WebBrowserWidget` | `UWebBrowser` Auto / 2D DOM `<iframe>` / 3D same-origin `VideoFrame` → `UWasmWebBrowserTexture2D` GPU capture (`copyExternalImageToTexture`) + configurable reverse-proxy prefix |
+| **FSA, Multi-Window, Dual-Arch & Diagnostics** | `ApplicationCore`, `WasmToolChain.cs`, `WasmNetGateway`, `wasmforge-cli` | File System Access API (`OpenFileDialogAsync`/`SaveFileDialogAsync`), same-origin `popup.html` + `OffscreenCanvas` multi-window WebGPU swapchains, OPFS `SharedWorker` multi-tab leases (`wasm-opfs-broker.js`), opt-in `-WasmDualArch` (`wasm64` + lowered `wasm32` auto-routing for Safari/iOS), opt-in `-WasmLLM` (with WebGPU VRAM tracking), `WasmNetGateway /v1/trace` Unreal Insights relay, and `wasmforge-cli symbolicate` |
